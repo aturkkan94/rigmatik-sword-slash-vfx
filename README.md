@@ -38,6 +38,10 @@ Impact Sparks is a one-shot burst: place it where the hit lands and call `play()
 Want another colour, size or timing? Every effect has a page on [rigmatik.com/explore](https://rigmatik.com/explore?utm_source=godot&utm_medium=assetlib):
 press **Open in Rigmatik**, change it in the browser and export it again for Godot, Unity or Unreal. Free, no install.
 
+## Support
+
+These effects are free. If they help your game, you can [sponsor Rigmatik on GitHub](https://github.com/sponsors/aturkkan94): it keeps the free packs coming.
+
 ## Licence
 
 [CC BY 4.0](LICENSE). Use them in any project, commercial ones included; credit "VFX by Rigmatik, rigmatik.com".

@@ -4,6 +4,9 @@ extends MeshInstance3D
 ## A live sword trail: put the effect's Obje node at your weapon's grip, +Y along the blade, and move Obje/Uc to the tip.
 
 const SWEEP_METRES := 2.0
+## a fast swing's gap is filled as a turn about the grip, in steps of at most ARC_STEP radians (liveTrail.ts arcSubSamples)
+const ARC_STEP := 0.05235988
+const ARC_MAX_SUB := 16
 
 @export var emitting := false:
 	set(v):
@@ -82,8 +85,8 @@ func _process(delta: float) -> void:
 	if emitting and not _frozen:
 		var gt := _grip_tip()
 		if not _samples.is_empty():
-			_dist += (gt[1] - _samples[-1]["tip"]).length()
-		_samples.append({"t": _now, "grip": gt[0], "tip": gt[1], "d": _dist})
+			_arc_fill(_samples[-1], _now, gt[0], gt[1])
+		_add(_now, gt[0], gt[1])
 		# keep a little more than the window, for the tail's own point
 		while _samples.size() > 2 and _samples[1]["t"] < _now - life:
 			_samples.pop_front()
@@ -100,6 +103,41 @@ func _process(delta: float) -> void:
 		m.set_shader_parameter("tail", tail)
 		m.set_shader_parameter("fade", fade)
 	_build()
+
+func _add(t: float, grip: Vector3, tip: Vector3) -> void:
+	if not _samples.is_empty():
+		_dist += (tip - _samples[-1]["tip"]).length()
+	_samples.append({"t": t, "grip": grip, "tip": tip, "d": _dist})
+
+## the samples between the last kept one and the new one, on the arc about the grip (liveTrail.ts arcSubSamples)
+func _arc_fill(a: Dictionary, t1: float, g1: Vector3, p1: Vector3) -> void:
+	var v0: Vector3 = a["tip"] - a["grip"]
+	var v1: Vector3 = p1 - g1
+	var l0 := v0.length()
+	var l1 := v1.length()
+	if l0 < 1e-6 or l1 < 1e-6:
+		return
+	var n0 := v0 / l0
+	var n1 := v1 / l1
+	var ang := acos(clampf(n0.dot(n1), -1.0, 1.0))
+	var k := mini(ARC_MAX_SUB, int(ceil(ang / ARC_STEP)))
+	if k < 2:
+		return
+	var s := sin(ang)
+	var t0: float = a["t"]
+	var g0: Vector3 = a["grip"]
+	for j in range(1, k):
+		var w := float(j) / float(k)
+		var n: Vector3
+		if s > 1e-3:
+			n = n0 * (sin((1.0 - w) * ang) / s) + n1 * (sin(w * ang) / s)
+		else:
+			n = n0.lerp(n1, w)
+			var ml := n.length()
+			if ml > 0.0:
+				n /= ml
+		var grip := g0.lerp(g1, w)
+		_add(lerpf(t0, t1, w), grip, grip + n * lerpf(l0, l1, w))
 
 ## u (the tip's travel over SWEEP_METRES) at a moment, between the kept samples
 func _u_at(t: float) -> float:

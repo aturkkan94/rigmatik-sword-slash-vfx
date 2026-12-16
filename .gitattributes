@@ -1,0 +1,8 @@
+# Only addons/ (and the demo) are installed from the Asset Library.
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/README.md export-ignore
+/project.godot export-ignore
+/icon.png export-ignore
+/icon.png.import export-ignore
+/screenshots export-ignore
